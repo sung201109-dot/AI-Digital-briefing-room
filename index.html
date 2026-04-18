@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AX · 디지털 트렌드 대시보드</title>
+<!-- PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4f8cff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card-hover: #222633;
+    --accent: #4f8cff;
+    --accent2: #36d399;
+    --accent3: #f7931a;
+    --text: #e4e6ed;
+    --text2: #9ca3b4;
+    --border: #2a2e3d;
+    --gov: #4f8cff;
+    --finance: #f7931a;
+    --fintech: #36d399;
+    --news-kr: #e879f9;
+    --news-gl: #f43f5e;
+    --shadow: 0 4px 24px rgba(0,0,0,0.3);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', 'Malgun Gothic', '맑은 고딕', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #1a1d27 0%, #1e2a3a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px 20px;
+    position: sticky; top:0; z-index:100;
+  }
+  .header-top {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .header h1 {
+    font-size: 26px; font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .header .date {
+    color: var(--text2); font-size: 14px; margin-top: 4px;
+  }
+  .header-actions {
+    display: flex; gap: 10px; align-items: center;
+  }
+  .search-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 14px; color: var(--text); font-size: 14px; width: 260px;
+    outline: none; transition: border 0.2s;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .btn {
+    background: var(--accent); color:#fff; border:none; border-radius:8px;
+    padding: 8px 18px; font-size:14px; cursor:pointer; font-weight:600;
+    transition: opacity 0.2s;
+  }
+
+  
+  .btn:hover { opacity:0.85; }
+  .btn-outline {
+    background: transparent; border: 1px solid var(--border); color: var(--text2);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+
+  /* ── Filter Tabs ── */
+  .filter-bar {
+    display: flex; gap: 8px; padding: 14px 40px; overflow-x: auto;
+    border-bottom: 1px solid var(--border); background: var(--bg);
+    position: sticky; top: 90px; z-index: 99;
+  }
+  .filter-tab {
+    padding: 6px 16px; border-radius: 20px; font-size: 13px;
+    cursor: pointer; white-space: nowrap; border: 1px solid var(--border);
+    color: var(--text2); background: transparent; transition: all 0.2s;
+  }
+  .filter-tab:hover, .filter-tab.active {
+    color: #fff; border-color: transparent;
+  }
+  .filter-tab[data-cat="all"].active { background: var(--accent); }
+  .filter-tab[data-cat="gov"].active { background: var(--gov); }
+  .filter-tab[data-cat="finance"].active { background: var(--finance); }
+  .filter-tab[data-cat="fintech"].active { background: var(--fintech); }
+  .filter-tab[data-cat="news-kr"].active { background: var(--news-kr); }
+  .filter-tab[data-cat="news-gl"].active { background: var(--news-gl); }
+
+  /* ── Main Grid ── */
+  .main { padding: 24px 40px 60px; }
+
+  .category-section { margin-bottom: 36px; }
+  .category-title {
+    font-size: 18px; font-weight: 700; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .cat-dot {
+    width: 10px; height: 10px; border-radius: 50%; display: inline-block;
+  }
+  .cat-gov .cat-dot { background: var(--gov); }
+  .cat-finance .cat-dot { background: var(--finance); }
+  .cat-fintech .cat-dot { background: var(--fintech); }
+  .cat-news-kr .cat-dot { background: var(--news-kr); }
+  .cat-news-gl .cat-dot { background: var(--news-gl); }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px; cursor: pointer;
+    transition: all 0.25s; position: relative; overflow: hidden;
+  }
+  .card:hover {
+    background: var(--card-hover); transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+  .card-badge {
+    display: inline-block; font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 12px; margin-bottom: 10px;
+    color: #fff;
+  }
+  .cat-gov .card-badge { background: var(--gov); }
+  .cat-finance .card-badge { background: var(--finance); }
+  .cat-fintech .card-badge { background: var(--fintech); }
+  .cat-news-kr .card-badge { background: var(--news-kr); }
+  .cat-news-gl .card-badge { background: var(--news-gl); }
+
+  .card-name {
+    font-size: 16px; font-weight: 700; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card-name img {
+    width: 20px; height: 20px; border-radius: 4px;
+  }
+  .card-desc {
+    font-size: 13px; color: var(--text2); margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .card-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .card-link {
+    font-size: 12px; padding: 4px 12px; border-radius: 6px;
+    background: rgba(79,140,255,0.1); color: var(--accent);
+    text-decoration: none; transition: background 0.2s;
+    border: 1px solid rgba(79,140,255,0.2);
+  }
+  .card-link:hover { background: rgba(79,140,255,0.2); }
+  .card-link.rss { color: var(--accent3); background: rgba(247,147,26,0.1); border-color: rgba(247,147,26,0.2); }
+  .card-link.rss:hover { background: rgba(247,147,26,0.2); }
+
+  /* ── RSS Feed Panel ── */
+  .feed-panel {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 24px; margin-bottom: 36px;
+  }
+  .feed-panel h2 {
+    font-size: 18px; margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .feed-list { list-style: none; }
+  .feed-item {
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 16px;
+  }
+  .feed-item:last-child { border-bottom: none; }
+  .feed-item a {
+    color: var(--text); text-decoration: none; font-size: 14px;
+    line-height: 1.5; flex: 1;
+  }
+  .feed-item a:hover { color: var(--accent); }
+  .feed-source {
+    font-size: 11px; color: var(--text2); white-space: nowrap;
+    padding: 2px 8px; background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+  }
+  .feed-date {
+    font-size: 11px; color: var(--text2); white-space: nowrap;
+  }
+  .feed-loading {
+    text-align: center; padding: 40px; color: var(--text2);
+  }
+  .feed-loading .spinner {
+    display: inline-block; width: 24px; height: 24px;
+    border: 3px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+    margin-bottom: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .feed-error { color: #f43f5e; font-size: 13px; }
+
+  /* ── Keyword Filter ── */
+  .keyword-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+    align-items: center;
+  }
+  .keyword-bar-label {
+    font-size: 13px; color: var(--text2); font-weight: 600; margin-right: 4px;
+  }
+  .kw-tag {
+    padding: 4px 14px; border-radius: 16px; font-size: 12px;
+    cursor: pointer; border: 1px solid var(--border); color: var(--text2);
+    background: transparent; transition: all 0.2s; user-select: none;
+  }
+  .kw-tag:hover { border-color: var(--accent); color: var(--accent); }
+  .kw-tag.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+  }
+  .kw-tag.active-all {
+    background: rgba(79,140,255,0.15); color: var(--accent); border-color: var(--accent);
+  }
+  .kw-custom {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
+    padding: 4px 12px; color: var(--text); font-size: 12px; width: 120px;
+    outline: none; transition: border 0.2s;
+  }
+  .kw-custom:focus { border-color: var(--accent); }
+  .kw-count {
+    font-size: 11px; color: var(--text2); margin-left: auto;
+  }
+
+  /* ── Date Filter ── */
+  .date-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+    align-items: center;
+  }
+  .date-bar-label {
+    font-size: 13px; color: var(--text2); font-weight: 600; margin-right: 4px;
+  }
+  .date-quick {
+    padding: 4px 14px; border-radius: 16px; font-size: 12px;
+    cursor: pointer; border: 1px solid var(--border); color: var(--text2);
+    background: transparent; transition: all 0.2s; user-select: none;
+  }
+  .date-quick:hover { border-color: var(--accent2); color: var(--accent2); }
+  .date-quick.active {
+    background: var(--accent2); color: #fff; border-color: var(--accent2);
+  }
+  .date-input {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 4px 10px; color: var(--text); font-size: 12px;
+    outline: none; transition: border 0.2s; color-scheme: dark;
+  }
+  .date-input:focus { border-color: var(--accent2); }
+  .date-sep { color: var(--text2); font-size: 12px; }
+  .date-reset {
+    padding: 4px 10px; border-radius: 16px; font-size: 11px;
+    cursor: pointer; border: 1px solid rgba(244,63,94,0.3); color: #f43f5e;
+    background: transparent; transition: all 0.2s;
+  }
+  .date-reset:hover { background: rgba(244,63,94,0.1); }
+  .feed-item.kw-highlight a { color: var(--accent); font-weight: 600; }
+  .kw-match {
+    background: rgba(79,140,255,0.25); color: #fff;
+    padding: 1px 3px; border-radius: 3px;
+  }
+
+  /* ── Report Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    justify-content: center; align-items: flex-start;
+    padding: 40px 20px; overflow-y: auto;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; width: 100%; max-width: 900px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    animation: modalIn 0.25s ease-out;
+  }
+  @keyframes modalIn { from { opacity:0; transform:translateY(-20px); } }
+  .modal-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 20px 28px; border-bottom: 1px solid var(--border);
+  }
+  .modal-header h2 { font-size: 18px; font-weight: 700; }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-close {
+    background: none; border: none; color: var(--text2); font-size: 22px;
+    cursor: pointer; padding: 4px 8px; border-radius: 8px;
+  }
+  .modal-close:hover { background: rgba(255,255,255,0.1); color: var(--text); }
+  .modal-body { padding: 28px; }
+  .report-content {
+    font-size: 14px; line-height: 1.8; color: var(--text);
+    white-space: pre-wrap; font-family: 'Malgun Gothic', 'Segoe UI', sans-serif;
+  }
+  .report-content h3 {
+    color: var(--accent); font-size: 16px; margin: 20px 0 10px;
+    border-left: 3px solid var(--accent); padding-left: 10px;
+  }
+  .report-content .r-section {
+    background: rgba(79,140,255,0.05); border-radius: 8px;
+    padding: 14px 18px; margin: 8px 0 16px;
+  }
+  .report-content .r-item {
+    padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .report-content .r-item:last-child { border-bottom: none; }
+  .report-content .r-source {
+    display: inline-block; font-size: 11px; color: var(--accent2);
+    background: rgba(54,211,153,0.1); padding: 1px 8px; border-radius: 10px;
+    margin-right: 6px;
+  }
+  .report-content .r-date {
+    font-size: 11px; color: var(--text2); float: right;
+  }
+  .report-content .r-link {
+    color: var(--text); text-decoration: none;
+  }
+  .report-content .r-link:hover { color: var(--accent); text-decoration: underline; }
+  .report-content .r-header {
+    text-align: center; padding-bottom: 16px; margin-bottom: 16px;
+    border-bottom: 2px solid var(--accent);
+  }
+  .report-content .r-title {
+    font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 4px;
+  }
+  .report-content .r-subtitle {
+    font-size: 13px; color: var(--text2);
+  }
+  .report-content .r-stats {
+    display: flex; gap: 16px; justify-content: center; margin: 12px 0;
+    flex-wrap: wrap;
+  }
+  .report-content .r-stat {
+    background: rgba(79,140,255,0.1); padding: 8px 16px; border-radius: 8px;
+    font-size: 13px; text-align: center;
+  }
+  .report-content .r-stat strong {
+    display: block; font-size: 20px; color: var(--accent);
+  }
+  .report-content .r-footer {
+    text-align: center; padding-top: 16px; margin-top: 16px;
+    border-top: 1px solid var(--border); font-size: 12px; color: var(--text2);
+  }
+  .btn-report {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; border-radius: 8px;
+    padding: 8px 18px; font-size: 14px; cursor: pointer; font-weight: 600;
+  }
+  .btn-report:hover { opacity: 0.9; }
+  .btn-copy {
+    background: var(--accent); color:#fff; border:none; border-radius:8px;
+    padding: 6px 16px; font-size:13px; cursor:pointer;
+  }
+  .btn-copy:hover { opacity: 0.85; }
+  .btn-print {
+    background: transparent; border: 1px solid var(--border); color: var(--text2);
+    border-radius: 8px; padding: 6px 16px; font-size: 13px; cursor: pointer;
+  }
+  .btn-print:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-download {
+    background: rgba(54,211,153,0.15); color: var(--accent2); border: 1px solid var(--accent2);
+    border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer;
+  }
+  .btn-download:hover { background: rgba(54,211,153,0.3); }
+
+  /* ── Prompt Panel ── */
+  .prompt-panel {
+    padding: 20px 28px; border-bottom: 1px solid var(--border);
+    background: rgba(79,140,255,0.03);
+  }
+  .prompt-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; font-weight: 600; }
+  .prompt-row { display: flex; gap: 10px; align-items: flex-start; }
+  .prompt-input {
+    flex: 1; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px; color: var(--text);
+    font-size: 14px; outline: none; resize: vertical; min-height: 48px;
+    font-family: inherit; line-height: 1.5;
+  }
+  .prompt-input:focus { border-color: var(--accent); }
+  .prompt-input::placeholder { color: var(--text2); }
+  .btn-generate {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #fff; border: none; border-radius: 10px;
+    padding: 12px 24px; font-size: 14px; cursor: pointer;
+    font-weight: 600; white-space: nowrap;
+  }
+  .btn-generate:hover { opacity: 0.9; }
+  .btn-generate:disabled { opacity: 0.5; cursor: not-allowed; }
+  .prompt-presets {
+    display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+  }
+  .preset-chip {
+    padding: 4px 12px; border-radius: 14px; font-size: 11px;
+    cursor: pointer; border: 1px solid var(--border); color: var(--text2);
+    background: transparent; transition: all 0.2s;
+  }
+  .preset-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Report formal style ── */
+  .report-content .r-formal {
+    white-space: pre-wrap; line-height: 2.0;
+  }
+  .report-content .r-box {
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 14px 18px; margin: 10px 0; background: rgba(79,140,255,0.03);
+  }
+  .report-content .r-table {
+    width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px;
+  }
+  .report-content .r-table th {
+    background: rgba(79,140,255,0.15); padding: 8px 12px;
+    text-align: left; border: 1px solid var(--border); font-weight: 600;
+  }
+  .report-content .r-table td {
+    padding: 8px 12px; border: 1px solid var(--border);
+    vertical-align: top; line-height: 1.6;
+  }
+  .report-content .r-bullet { padding-left: 20px; }
+  .report-content .r-sub { padding-left: 40px; font-size: 13px; color: var(--text2); }
+
+  @media print {
+    body { background: #fff; color: #000; }
+    .header, .filter-bar, .main, .footer, .modal-overlay { display: none !important; }
+    .modal-overlay.printing { display: flex !important; background: #fff; }
+    .modal { border: none; box-shadow: none; max-width: 100%; }
+    .modal-header { border-bottom: 2px solid #000; }
+    .modal-header h2, .report-content { color: #000; }
+    .report-content h3 { color: #1a56db; }
+    .report-content .r-source { color: #059669; background: #ecfdf5; }
+    .report-content .r-link { color: #000; }
+    .report-content .r-stat strong { color: #1a56db; }
+    .modal-actions { display: none; }
+  }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center; padding: 24px; color: var(--text2);
+    font-size: 12px; border-top: 1px solid var(--border);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .header { padding: 20px 16px 14px; }
+    .filter-bar { padding: 10px 16px; }
+    .main { padding: 16px 16px 40px; }
+    .cards { grid-template-columns: 1fr; }
+    .search-box { width: 160px; }
+    .header h1 { font-size: 20px; }
+  }
+
+  /* ── Bookmark star ── */
+  .star {
+    position: absolute; top: 14px; right: 14px; font-size: 18px;
+    cursor: pointer; opacity: 0.3; transition: opacity 0.2s;
+  }
+  .star:hover, .star.active { opacity: 1; color: #fbbf24; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HEADER ═══════════ -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>📡 AX · 디지털 트렌드 대시보드</h1>
+      <div class="date" id="todayDate"></div>
+    </div>
+    <div class="header-actions">
+      <input type="text" class="search-box" id="searchBox" placeholder="🔍 키워드 검색..." oninput="filterCards()">
+      <button class="btn-report" onclick="generateReport()">📝 보고서 생성</button>
+      <button class="btn btn-outline" onclick="toggleBookmarks()">⭐ 즐겨찾기</button>
+      <button class="btn btn-outline" onclick="openAlertSettings()">🔔 알림</button>
+      <button class="btn" onclick="loadAllFeeds()">🔄 새로고침</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ FILTER TABS ═══════════ -->
+<div class="filter-bar">
+  <div class="filter-tab active" data-cat="all" onclick="setFilter('all')">📋 전체</div>
+  <div class="filter-tab" data-cat="gov" onclick="setFilter('gov')">🏛️ 정부부처</div>
+  <div class="filter-tab" data-cat="finance" onclick="setFilter('finance')">🏦 금융연구소</div>
+  <div class="filter-tab" data-cat="fintech" onclick="setFilter('fintech')">💳 핀테크</div>
+  <div class="filter-tab" data-cat="news-kr" onclick="setFilter('news-kr')">📰 국내 IT·AI</div>
+  <div class="filter-tab" data-cat="news-gl" onclick="setFilter('news-gl')">🌍 글로벌 AI</div>
+</div>
+
+<!-- ═══════════ MAIN CONTENT ═══════════ -->
+<div class="main">
+
+  <!-- LIVE RSS FEED -->
+  <div class="feed-panel" id="feedPanel">
+    <h2>📰 실시간 뉴스 피드 <span style="font-size:12px;color:var(--text2);font-weight:400" id="feedStatus"></span></h2>
+
+    <!-- 키워드 필터 -->
+    <div class="keyword-bar" id="keywordBar">
+      <span class="keyword-bar-label">🔑 키워드 필터</span>
+      <span class="kw-tag active-all" data-kw="__all__" onclick="toggleKeyword(this)">전체</span>
+      <span class="kw-tag" data-kw="AI" onclick="toggleKeyword(this)">AI</span>
+      <span class="kw-tag" data-kw="AX" onclick="toggleKeyword(this)">AX</span>
+      <span class="kw-tag" data-kw="디지털" onclick="toggleKeyword(this)">디지털</span>
+      <span class="kw-tag" data-kw="핀테크" onclick="toggleKeyword(this)">핀테크</span>
+      <span class="kw-tag" data-kw="금융" onclick="toggleKeyword(this)">금융</span>
+      <span class="kw-tag" data-kw="클라우드" onclick="toggleKeyword(this)">클라우드</span>
+      <span class="kw-tag" data-kw="GPT,LLM,생성형" onclick="toggleKeyword(this)">생성형AI</span>
+      <span class="kw-tag" data-kw="블록체인,가상자산,암호화폐" onclick="toggleKeyword(this)">블록체인</span>
+      <span class="kw-tag" data-kw="보안,사이버" onclick="toggleKeyword(this)">보안</span>
+      <span class="kw-tag" data-kw="규제,정책,법안" onclick="toggleKeyword(this)">규제·정책</span>
+      <span class="kw-tag" data-kw="데이터" onclick="toggleKeyword(this)">데이터</span>
+      <span class="kw-tag" data-kw="로봇,자동화,RPA" onclick="toggleKeyword(this)">자동화</span>
+      <input type="text" class="kw-custom" id="kwCustom" placeholder="직접 입력..." oninput="applyFeedFilter()">
+      <span class="kw-count" id="kwCount"></span>
+    </div>
+
+    <!-- 날짜 필터 -->
+    <div class="date-bar" id="dateBar">
+      <span class="date-bar-label">📅 날짜 필터</span>
+      <span class="date-quick active" data-days="0" onclick="setDateQuick(this, 0)">전체</span>
+      <span class="date-quick" data-days="1" onclick="setDateQuick(this, 1)">오늘</span>
+      <span class="date-quick" data-days="3" onclick="setDateQuick(this, 3)">3일</span>
+      <span class="date-quick" data-days="7" onclick="setDateQuick(this, 7)">7일</span>
+      <span class="date-quick" data-days="30" onclick="setDateQuick(this, 30)">30일</span>
+      <span class="date-sep">│</span>
+      <input type="date" class="date-input" id="dateFrom" onchange="setDateRange()">
+      <span class="date-sep">~</span>
+      <input type="date" class="date-input" id="dateTo" onchange="setDateRange()">
+      <span class="date-reset" onclick="resetDateFilter()">✕ 초기화</span>
+    </div>
+
+    <div class="feed-loading" id="feedLoading">
+      <div class="spinner"></div>
+      <div>RSS 피드를 불러오는 중...</div>
+    </div>
+    <ul class="feed-list" id="feedList" style="display:none"></ul>
+  </div>
+
+  <!-- ═══ 정부부처 ═══ -->
+  <div class="category-section cat-gov" data-cat="gov">
+    <div class="category-title"><span class="cat-dot"></span> 정부부처 · 공공기관</div>
+    <div class="cards" id="cards-gov"></div>
+  </div>
+
+  <!-- ═══ 금융연구소 ═══ -->
+  <div class="category-section cat-finance" data-cat="finance">
+    <div class="category-title"><span class="cat-dot"></span> 금융 연구소 · 리서치</div>
+    <div class="cards" id="cards-finance"></div>
+  </div>
+
+  <!-- ═══ 핀테크 ═══ -->
+  <div class="category-section cat-fintech" data-cat="fintech">
+    <div class="category-title"><span class="cat-dot"></span> 핀테크 · 디지털금융</div>
+    <div class="cards" id="cards-fintech"></div>
+  </div>
+
+  <!-- ═══ 국내 IT·AI ═══ -->
+  <div class="category-section cat-news-kr" data-cat="news-kr">
+    <div class="category-title"><span class="cat-dot"></span> 국내 IT · AI 뉴스</div>
+    <div class="cards" id="cards-news-kr"></div>
+  </div>
+
+  <!-- ═══ 글로벌 AI ═══ -->
+  <div class="category-section cat-news-gl" data-cat="news-gl">
+    <div class="category-title"><span class="cat-dot"></span> 글로벌 AI · 디지털 트렌드</div>
+    <div class="cards" id="cards-news-gl"></div>
+  </div>
+
+</div>
+
+<!-- ═══════════ REPORT MODAL ═══════════ -->
+<div class="modal-overlay" id="reportModal" onclick="if(event.target===this)closeReport()">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📝 보고서 초안 생성기</h2>
+      <div class="modal-actions">
+        <button class="btn-copy" onclick="copyReport()">📋 복사</button>
+        <button class="btn-download" onclick="downloadReportHTML()">💾 HTML</button>
+        <button class="btn-download" onclick="downloadReportWord()">📄 Word</button>
+        <button class="btn-print" onclick="printReport()">🖨️ 인쇄</button>
+        <button class="modal-close" onclick="closeReport()">✕</button>
+      </div>
+    </div>
+    <!-- 프롬프트 입력 영역 -->
+    <div class="prompt-panel">
+      <div class="prompt-label">💬 보고서 주제를 입력하세요 (수집된 뉴스 피드 기반으로 초안을 생성합니다)</div>
+      <div class="prompt-row">
+        <textarea class="prompt-input" id="promptInput" rows="2"
+          placeholder="예: AI 규제 동향 관련 기사 요약 및 시사점 보고&#10;예: 최근 핀테크 업계 동향 분석 보고서"></textarea>
+        <button class="btn-generate" id="btnGenerate" onclick="generateDraft()">✨ 초안 생성</button>
+      </div>
+      <div class="prompt-presets">
+        <span class="preset-chip" onclick="setPreset('AI/디지털 전환 최신 동향 요약 및 당행 시사점 보고')">AI/디지털 전환 동향</span>
+        <span class="preset-chip" onclick="setPreset('금융당국 규제 정책 변화 관련 기사 요약 및 대응방안 보고')">금융 규제 정책</span>
+        <span class="preset-chip" onclick="setPreset('핀테크/디지털금융 업계 동향 분석 및 경쟁사 현황 보고')">핀테크 동향</span>
+        <span class="preset-chip" onclick="setPreset('생성형 AI(GPT/LLM) 관련 최신 기술 동향 및 금융권 활용 사례 보고')">생성형 AI 동향</span>
+        <span class="preset-chip" onclick="setPreset('사이버 보안 위협 동향 및 금융권 대응 현황 보고')">보안 동향</span>
+        <span class="preset-chip" onclick="setPreset('블록체인/가상자산 규제 및 시장 동향 요약 보고')">블록체인/가상자산</span>
+      </div>
+      <!-- 기사 URL / 보도자료 직접 입력 -->
+      <div class="source-panel" style="margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+        <div class="prompt-label">🔗 기사 URL 또는 보도자료 텍스트 직접 입력 (선택사항)</div>
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+          <input type="text" id="articleUrlInput" class="prompt-input" style="min-height:38px; flex:1;"
+            placeholder="기사 URL을 입력하세요 (예: https://www.example.com/article/12345)">
+          <button class="btn-generate" style="padding:8px 16px; font-size:13px;" onclick="fetchArticleUrl()">🌐 불러오기</button>
+        </div>
+        <textarea class="prompt-input" id="sourceTextInput" rows="4"
+          placeholder="보도자료 원문 또는 기사 내용을 직접 붙여넣기 하세요.&#10;&#10;URL을 입력하고 '불러오기'를 클릭하면 기사 내용을 자동으로 가져옵니다.&#10;또는 직접 텍스트를 붙여넣어도 됩니다.&#10;&#10;이 내용이 있으면 RSS 피드 + 입력된 자료를 함께 분석하여 보고서를 생성합니다."></textarea>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="report-content" id="reportContent">
+        <div style="text-align:center;padding:40px;color:var(--text2);">
+          위에서 보고서 주제를 입력하고 <strong>✨ 초안 생성</strong>을 클릭하세요.<br>
+          현재 수집된 뉴스 피드를 분석하여 공식 보고서 형식의 초안을 생성합니다.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  AX · 디지털 트렌드 대시보드 | 매일 확인하는 AI · 핀테크 · 디지털 전환 정보 허브
+</div>
+
+<!-- ═══════════ ALERT SETTINGS MODAL ═══════════ -->
+<div class="modal-overlay" id="alertModal" onclick="if(event.target===this)closeAlertSettings()" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:200;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--card);border-radius:16px;max-width:500px;width:100%;padding:28px 32px;border:1px solid var(--border);max-height:85vh;overflow-y:auto;position:relative;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <h2 style="font-size:18px;">🔔 키워드 알림 설정</h2>
+      <button onclick="closeAlertSettings()" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;">✕</button>
+    </div>
+
+    <!-- 브라우저 알림 -->
+    <div style="margin-bottom:20px;padding:16px;background:rgba(79,140,255,0.08);border-radius:12px;border:1px solid var(--border);">
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px;">🖥️ 브라우저 알림</div>
+      <p style="font-size:12px;color:var(--text2);margin-bottom:10px;">대시보드가 열려있을 때, 새 기사가 감지되면 알림을 보냅니다.</p>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;">
+        <input type="checkbox" id="alertBrowserOn" onchange="saveAlertSettings()"> 브라우저 알림 사용
+      </label>
+    </div>
+
+    <!-- 텔레그램 알림 -->
+    <div style="margin-bottom:20px;padding:16px;background:rgba(54,211,153,0.08);border-radius:12px;border:1px solid var(--border);">
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px;">📱 텔레그램 알림</div>
+      <p style="font-size:12px;color:var(--text2);margin-bottom:10px;">대시보드를 안 봐도 핸드폰으로 알림을 받습니다.</p>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:10px;">
+        <input type="checkbox" id="alertTelegramOn" onchange="toggleTelegramFields()"> 텔레그램 알림 사용
+      </label>
+      <div id="telegramFields" style="display:none;">
+        <div style="margin-bottom:8px;">
+          <label style="font-size:12px;color:var(--text2);">Bot Token</label>
+          <input type="text" id="alertTgToken" placeholder="BotFather에서 발급받은 토큰" style="width:100%;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;margin-top:4px;">
+        </div>
+        <div style="margin-bottom:8px;">
+          <label style="font-size:12px;color:var(--text2);">Chat ID</label>
+          <input type="text" id="alertTgChatId" placeholder="숫자 Chat ID" style="width:100%;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;margin-top:4px;">
+        </div>
+        <button onclick="testTelegram()" style="padding:6px 14px;border-radius:8px;border:none;background:var(--accent2);color:#fff;font-size:12px;cursor:pointer;">테스트 발송</button>
+      </div>
+    </div>
+
+    <!-- 알림 키워드 -->
+    <div style="margin-bottom:20px;padding:16px;background:rgba(247,147,26,0.08);border-radius:12px;border:1px solid var(--border);">
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px;">🔑 알림 키워드</div>
+      <p style="font-size:12px;color:var(--text2);margin-bottom:10px;">아래 키워드가 포함된 기사가 올라오면 알림을 보냅니다. (쉼표로 구분)</p>
+      <input type="text" id="alertKeywords" placeholder="예: AI, 핀테크, 규제, 디지털" style="width:100%;padding:10px 14px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px;">
+    </div>
+
+    <!-- 자동 새로고침 -->
+    <div style="margin-bottom:20px;padding:16px;background:rgba(232,121,249,0.08);border-radius:12px;border:1px solid var(--border);">
+      <div style="font-size:14px;font-weight:700;margin-bottom:8px;">⏱️ 자동 새로고침 주기</div>
+      <select id="alertInterval" onchange="saveAlertSettings()" style="padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;">
+        <option value="0">사용 안함</option>
+        <option value="5">5분마다</option>
+        <option value="10">10분마다</option>
+        <option value="30">30분마다</option>
+        <option value="60">1시간마다</option>
+      </select>
+    </div>
+
+    <button onclick="saveAlertSettings();closeAlertSettings();" style="width:100%;padding:12px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;cursor:pointer;">💾 설정 저장</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  DATA: 사이트 목록
+// ═══════════════════════════════════════
+const SITES = [
+  // ── 정부부처 ──
+  { cat:"gov", name:"금융위원회", desc:"금융정책, 규제 동향, 핀테크 관련 보도자료",
+    url:"https://www.fsc.go.kr", links:[
+      {label:"보도자료", url:"https://www.fsc.go.kr/no010101"},
+      {label:"정책뉴스", url:"https://www.fsc.go.kr/no010501"},
+      {label:"RSS", url:"https://www.fsc.go.kr/ut060101", rss:true}
+    ]},
+  { cat:"gov", name:"기획재정부", desc:"경제정책, 디지털경제, 재정 관련 정책 동향",
+    url:"https://www.moef.go.kr", links:[
+      {label:"보도자료", url:"https://www.moef.go.kr/nw/nes/nesdta.do?menuNo=4010100"},
+      {label:"RSS", url:"https://www.moef.go.kr/mn/siteguide/rssService.do", rss:true}
+    ]},
+  { cat:"gov", name:"과학기술정보통신부", desc:"AI, 디지털 전환, ICT 정책 및 R&D 동향",
+    url:"https://www.msit.go.kr", links:[
+      {label:"보도자료", url:"https://www.msit.go.kr/bbs/list.do?sCode=user&mId=307&mPid=208"},
+      {label:"정책자료", url:"https://www.msit.go.kr/bbs/list.do?sCode=user&mId=310&mPid=208"}
+    ]},
+  { cat:"gov", name:"금융감독원", desc:"금융감독 정책, 디지털금융 가이드라인, 소비자보호",
+    url:"https://www.fss.or.kr", links:[
+      {label:"보도자료", url:"https://www.fss.or.kr/fss/bbs/B0000188/list.do?menuNo=200218"},
+      {label:"DART 공시", url:"https://dart.fss.or.kr"}
+    ]},
+  { cat:"gov", name:"개인정보보호위원회", desc:"개인정보 정책, AI 데이터 활용 가이드라인",
+    url:"https://www.pipc.go.kr", links:[
+      {label:"보도자료", url:"https://www.pipc.go.kr/np/cop/bbs/selectBoardList.do?bbsId=BS217&mCode=C020010000"}
+    ]},
+  { cat:"gov", name:"한국지능정보사회진흥원(NIA)", desc:"AI·데이터 정책 지원, 디지털 포용, 국가 AI 전략",
+    url:"https://www.nia.or.kr", links:[
+      {label:"홈페이지", url:"https://www.nia.or.kr"},
+      {label:"AI 허브", url:"https://aihub.or.kr"}
+    ]},
+
+  // ── 금융 연구소 ──
+  { cat:"finance", name:"한국은행", desc:"통화정책, 경제전망, 디지털화폐(CBDC) 연구",
+    url:"https://www.bok.or.kr", links:[
+      {label:"보도자료", url:"https://www.bok.or.kr/portal/bbs/B0000338/list.do?menuNo=200761"},
+      {label:"조사연구", url:"https://www.bok.or.kr/portal/bbs/B0000216/list.do?menuNo=200437"}
+    ]},
+  { cat:"finance", name:"한국금융연구원(KIF)", desc:"금융산업 연구, 디지털금융 리포트, 정책 제언",
+    url:"https://www.kif.re.kr", links:[
+      {label:"연구보고서", url:"https://www.kif.re.kr/kif2/publication/pub_list.aspx"},
+      {label:"금융브리프", url:"https://www.kif.re.kr/kif2/publication/pub_list.aspx?menuid=23"}
+    ]},
+  { cat:"finance", name:"자본시장연구원(KCMI)", desc:"자본시장 동향, 핀테크·디지털자산 연구",
+    url:"https://www.kcmi.re.kr", links:[
+      {label:"연구보고서", url:"https://www.kcmi.re.kr/report/report_list"},
+      {label:"보도자료", url:"https://www.kcmi.re.kr/community/press_release_list"}
+    ]},
+  { cat:"finance", name:"KB경영연구소", desc:"KB금융그룹 리서치, 디지털트렌드, 소비자 분석",
+    url:"https://www.kbfg.com/kbresearch/", links:[
+      {label:"리포트", url:"https://www.kbfg.com/kbresearch/report/reportList.do"}
+    ]},
+  { cat:"finance", name:"하나금융경영연구소", desc:"하나금융그룹 리서치, 산업분석, 디지털금융 전망",
+    url:"https://www.hanaif.re.kr", links:[
+      {label:"연구자료", url:"https://www.hanaif.re.kr/"}
+    ]},
+  { cat:"finance", name:"우리금융경영연구소", desc:"우리금융그룹 산업 리서치, 경제전망",
+    url:"https://www.wfri.re.kr", links:[
+      {label:"연구보고서", url:"https://www.wfri.re.kr/ko/mo/research_report/research_report.php"}
+    ]},
+  { cat:"finance", name:"보험연구원(KIRI)", desc:"보험산업 디지털 전환, 인슈어테크 동향",
+    url:"https://www.kiri.or.kr", links:[
+      {label:"연구자료", url:"https://www.kiri.or.kr/report/list.do?catId=3"}
+    ]},
+
+  // ── 핀테크 ──
+  { cat:"fintech", name:"한국핀테크지원센터", desc:"핀테크 지원정책, 규제 샌드박스, 핀테크 뉴스",
+    url:"https://fintech.or.kr", links:[
+      {label:"핀테크포털", url:"https://fintech.or.kr"},
+      {label:"핀테크뉴스", url:"https://fintech.or.kr/fintech/trendList.do"}
+    ]},
+  { cat:"fintech", name:"핀테크경제신문", desc:"핀테크 업계 뉴스, 디지털금융 트렌드",
+    url:"https://www.fintechtimes.co.kr", links:[
+      {label:"최신뉴스", url:"https://www.fintechtimes.co.kr"}
+    ]},
+  { cat:"fintech", name:"코리아핀테크위크", desc:"핀테크 산업 행사, 컨퍼런스, 데모데이",
+    url:"https://www.koreafintechweek.com", links:[
+      {label:"홈페이지", url:"https://www.koreafintechweek.com"}
+    ]},
+  { cat:"fintech", name:"금융혁신지원 특별법 포털", desc:"혁신금융서비스 지정 현황, 규제 샌드박스",
+    url:"https://www.fsc.go.kr/po060301", links:[
+      {label:"혁신금융서비스", url:"https://www.fsc.go.kr/po060301"}
+    ]},
+
+  // ── 국내 IT·AI 뉴스 ──
+  { cat:"news-kr", name:"AI타임스", desc:"AI 전문 미디어, 인공지능 산업 동향 및 기술 분석",
+    url:"https://www.aitimes.com", links:[
+      {label:"최신뉴스", url:"https://www.aitimes.com"},
+      {label:"RSS", url:"https://www.aitimes.com/rss/allArticle.xml", rss:true}
+    ]},
+  { cat:"news-kr", name:"전자신문(ETNews)", desc:"IT·전자 산업 종합 뉴스, AI·SW·금융IT 섹션",
+    url:"https://www.etnews.com", links:[
+      {label:"AI섹션", url:"https://www.etnews.com/news/article_list.html?id=04046"},
+      {label:"금융IT", url:"https://www.etnews.com/news/article_list.html?id=02027"},
+      {label:"RSS", url:"https://rss.etnews.com/", rss:true}
+    ]},
+  { cat:"news-kr", name:"디지털타임스", desc:"디지털경제 전문지, AI·클라우드·빅데이터 뉴스",
+    url:"https://www.dt.co.kr", links:[
+      {label:"최신뉴스", url:"https://www.dt.co.kr"},
+      {label:"RSS", url:"http://rss.dt.co.kr/", rss:true}
+    ]},
+  { cat:"news-kr", name:"ZDNet Korea", desc:"IT·테크 전문 뉴스, 기업 디지털 전환 사례",
+    url:"https://zdnet.co.kr", links:[
+      {label:"최신뉴스", url:"https://zdnet.co.kr"},
+      {label:"RSS", url:"http://feeds.feedburner.com/zdkorea", rss:true}
+    ]},
+  { cat:"news-kr", name:"블로터", desc:"테크·스타트업 전문 미디어, AI·핀테크 심층 분석",
+    url:"https://www.bloter.net", links:[
+      {label:"최신기사", url:"https://www.bloter.net"},
+      {label:"RSS", url:"https://www.bloter.net/feed", rss:true}
+    ]},
+  { cat:"news-kr", name:"IT조선", desc:"조선일보 IT섹션, 테크·AI·스타트업 뉴스",
+    url:"https://it.chosun.com", links:[
+      {label:"최신뉴스", url:"https://it.chosun.com"}
+    ]},
+  { cat:"news-kr", name:"바이라인네트워크", desc:"ICT 전문 미디어, AI·클라우드 심층 분석",
+    url:"https://byline.network", links:[
+      {label:"최신기사", url:"https://byline.network"}
+    ]},
+  { cat:"news-kr", name:"인공지능신문", desc:"AI 산업 전문지, 국내외 AI 정책·기술 동향",
+    url:"https://www.aitimes.kr", links:[
+      {label:"최신뉴스", url:"https://www.aitimes.kr"}
+    ]},
+
+  // ── 글로벌 AI ──
+  { cat:"news-gl", name:"MIT Technology Review", desc:"MIT 발행 기술 전문지, AI·바이오·에너지 혁신",
+    url:"https://www.technologyreview.com", links:[
+      {label:"AI 섹션", url:"https://www.technologyreview.com/topic/artificial-intelligence/"},
+      {label:"RSS", url:"https://www.technologyreview.com/topic/artificial-intelligence/feed", rss:true}
+    ]},
+  { cat:"news-gl", name:"TechCrunch AI", desc:"실리콘밸리 테크 미디어, AI 스타트업·투자 소식",
+    url:"https://techcrunch.com/category/artificial-intelligence/", links:[
+      {label:"AI뉴스", url:"https://techcrunch.com/category/artificial-intelligence/"},
+      {label:"RSS", url:"https://techcrunch.com/category/artificial-intelligence/feed/", rss:true}
+    ]},
+  { cat:"news-gl", name:"The Verge AI", desc:"테크 전문 미디어, AI·가젯·디지털 라이프",
+    url:"https://www.theverge.com/ai-artificial-intelligence", links:[
+      {label:"AI섹션", url:"https://www.theverge.com/ai-artificial-intelligence"},
+      {label:"RSS", url:"https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", rss:true}
+    ]},
+  { cat:"news-gl", name:"VentureBeat AI", desc:"AI·ML 전문 분석, 엔터프라이즈 AI 도입 사례",
+    url:"https://venturebeat.com/category/ai/", links:[
+      {label:"AI뉴스", url:"https://venturebeat.com/category/ai/"},
+      {label:"RSS", url:"https://venturebeat.com/category/ai/feed/", rss:true}
+    ]},
+  { cat:"news-gl", name:"Google AI Blog", desc:"구글 AI 연구, 논문, 기술 혁신 소식",
+    url:"https://blog.google/technology/ai/", links:[
+      {label:"AI블로그", url:"https://blog.google/technology/ai/"}
+    ]},
+  { cat:"news-gl", name:"OpenAI Blog", desc:"OpenAI 최신 모델, 연구, 안전성 업데이트",
+    url:"https://openai.com/blog", links:[
+      {label:"블로그", url:"https://openai.com/blog"}
+    ]},
+  { cat:"news-gl", name:"Anthropic Research", desc:"Claude AI 개발사, AI 안전성 연구",
+    url:"https://www.anthropic.com/research", links:[
+      {label:"리서치", url:"https://www.anthropic.com/research"},
+      {label:"뉴스", url:"https://www.anthropic.com/news"}
+    ]},
+];
+
+// ═══════════════════════════════════════
+//  RSS Feed URLs
+// ═══════════════════════════════════════
+const RSS_FEEDS = [
+  { name:"전자신문", url:"https://rss.etnews.com/Section901.xml" },
+  { name:"TechCrunch AI", url:"https://techcrunch.com/category/artificial-intelligence/feed/" },
+  { name:"The Verge AI", url:"https://www.theverge.com/rss/ai-artificial-intelligence/index.xml" },
+  { name:"VentureBeat AI", url:"https://venturebeat.com/category/ai/feed/" },
+  { name:"MIT Tech Review", url:"https://www.technologyreview.com/feed/" },
+  { name:"AI타임스", url:"https://www.aitimes.com/rss/allArticle.xml" },
+  { name:"ZDNet Korea", url:"http://feeds.feedburner.com/zdkorea" },
+  { name:"블로터", url:"https://www.bloter.net/feed" },
+];
+
+// 여러 프록시를 순차 시도 (하나 실패하면 다음 시도)
+const CORS_PROXIES = [
+  (u) => `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(u)}`,
+  (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
+];
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+let currentFilter = "all";
+let showOnlyBookmarks = false;
+let bookmarks = JSON.parse(localStorage.getItem("ax_bookmarks") || "[]");
+let activeKeywords = new Set(); // 빈 = 전체
+let allFeedItems = []; // 피드 데이터 캐시
+let dateFilterFrom = null; // Date 객체 또는 null
+let dateFilterTo = null;
+
+function init() {
+  // PWA 서비스워커 등록
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+  // 날짜
+  const now = new Date();
+  const weekday = ["일","월","화","수","목","금","토"];
+  document.getElementById("todayDate").textContent =
+    `${now.getFullYear()}년 ${now.getMonth()+1}월 ${now.getDate()}일 (${weekday[now.getDay()]}) · 매일 업데이트`;
+
+  renderCards();
+  loadAllFeeds();
+}
+
+function renderCards() {
+  const containers = {
+    "gov": document.getElementById("cards-gov"),
+    "finance": document.getElementById("cards-finance"),
+    "fintech": document.getElementById("cards-fintech"),
+    "news-kr": document.getElementById("cards-news-kr"),
+    "news-gl": document.getElementById("cards-news-gl"),
+  };
+  // Clear
+  Object.values(containers).forEach(c => c.innerHTML = "");
+
+  const keyword = document.getElementById("searchBox").value.toLowerCase();
+
+  SITES.forEach((site, idx) => {
+    // Filter
+    if (currentFilter !== "all" && site.cat !== currentFilter) return;
+    if (showOnlyBookmarks && !bookmarks.includes(idx)) return;
+    if (keyword && !site.name.toLowerCase().includes(keyword) && !site.desc.toLowerCase().includes(keyword)) return;
+
+    const isBookmarked = bookmarks.includes(idx);
+    const linksHtml = site.links.map(l =>
+      `<a class="card-link ${l.rss?'rss':''}" href="${l.url}" target="_blank">${l.rss?'📡 ':''}${l.label}</a>`
+    ).join("");
+
+    const catLabel = {gov:"정부", finance:"금융연구", fintech:"핀테크", "news-kr":"국내뉴스", "news-gl":"글로벌"}[site.cat];
+
+    const html = `
+      <div class="card" data-idx="${idx}">
+        <span class="star ${isBookmarked?'active':''}" onclick="toggleStar(event,${idx})">★</span>
+        <span class="card-badge">${catLabel}</span>
+        <div class="card-name">${site.name}</div>
+        <div class="card-desc">${site.desc}</div>
+        <div class="card-links">
+          <a class="card-link" href="${site.url}" target="_blank">🏠 홈페이지</a>
+          ${linksHtml}
+        </div>
+      </div>
+    `;
+    containers[site.cat]?.insertAdjacentHTML("beforeend", html);
+  });
+
+  // Hide empty sections
+  document.querySelectorAll(".category-section").forEach(sec => {
+    const cat = sec.dataset.cat;
+    if (currentFilter !== "all" && cat !== currentFilter) {
+      sec.style.display = "none";
+    } else {
+      const cards = sec.querySelector(".cards");
+      sec.style.display = cards.children.length === 0 ? "none" : "block";
+    }
+  });
+}
+
+function setFilter(cat) {
+  currentFilter = cat;
+  document.querySelectorAll(".filter-tab").forEach(t => t.classList.remove("active"));
+  document.querySelector(`.filter-tab[data-cat="${cat}"]`).classList.add("active");
+  renderCards();
+}
+
+function filterCards() { renderCards(); }
+
+function toggleStar(e, idx) {
+  e.stopPropagation();
+  if (bookmarks.includes(idx)) {
+    bookmarks = bookmarks.filter(i => i !== idx);
+  } else {
+    bookmarks.push(idx);
+  }
+  localStorage.setItem("ax_bookmarks", JSON.stringify(bookmarks));
+  renderCards();
+}
+
+function toggleBookmarks() {
+  showOnlyBookmarks = !showOnlyBookmarks;
+  document.querySelector(".btn-outline").style.background =
+    showOnlyBookmarks ? "rgba(251,191,36,0.15)" : "transparent";
+  renderCards();
+}
+
+// ═══════════════════════════════════════
+//  DATE FILTER
+// ═══════════════════════════════════════
+function setDateQuick(el, days) {
+  // 퀵버튼 active 표시
+  document.querySelectorAll(".date-quick").forEach(t => t.classList.remove("active"));
+  el.classList.add("active");
+  // 날짜 입력 초기화
+  document.getElementById("dateFrom").value = "";
+  document.getElementById("dateTo").value = "";
+
+  if (days === 0) {
+    dateFilterFrom = null;
+    dateFilterTo = null;
+  } else {
+    const now = new Date();
+    dateFilterTo = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+    dateFilterFrom = new Date(now);
+    dateFilterFrom.setDate(dateFilterFrom.getDate() - (days - 1));
+    dateFilterFrom.setHours(0, 0, 0, 0);
+  }
+  applyFeedFilter();
+}
+
+function setDateRange() {
+  const fromVal = document.getElementById("dateFrom").value;
+  const toVal = document.getElementById("dateTo").value;
+  // 퀵버튼 해제
+  document.querySelectorAll(".date-quick").forEach(t => t.classList.remove("active"));
+
+  if (fromVal) {
+    dateFilterFrom = new Date(fromVal + "T00:00:00");
+  } else {
+    dateFilterFrom = null;
+  }
+  if (toVal) {
+    dateFilterTo = new Date(toVal + "T23:59:59");
+  } else {
+    dateFilterTo = null;
+  }
+  applyFeedFilter();
+}
+
+function resetDateFilter() {
+  dateFilterFrom = null;
+  dateFilterTo = null;
+  document.getElementById("dateFrom").value = "";
+  document.getElementById("dateTo").value = "";
+  document.querySelectorAll(".date-quick").forEach(t => t.classList.remove("active"));
+  document.querySelector('.date-quick[data-days="0"]').classList.add("active");
+  applyFeedFilter();
+}
+
+function matchesDateFilter(pubDate) {
+  if (!dateFilterFrom && !dateFilterTo) return true;
+  const d = pubDate ? new Date(pubDate) : null;
+  if (!d || isNaN(d)) return false; // 날짜 없으면 필터링 시 제외
+  if (dateFilterFrom && d < dateFilterFrom) return false;
+  if (dateFilterTo && d > dateFilterTo) return false;
+  return true;
+}
+
+// ═══════════════════════════════════════
+//  KEYWORD FILTER
+// ═══════════════════════════════════════
+function toggleKeyword(el) {
+  const kw = el.dataset.kw;
+  if (kw === "__all__") {
+    // "전체" 클릭: 모든 필터 해제
+    activeKeywords.clear();
+    document.querySelectorAll(".kw-tag").forEach(t => t.classList.remove("active"));
+    el.classList.add("active-all");
+    document.getElementById("kwCustom").value = "";
+  } else {
+    // 개별 키워드 토글
+    document.querySelector('.kw-tag[data-kw="__all__"]').classList.remove("active-all");
+    if (el.classList.contains("active")) {
+      el.classList.remove("active");
+      kw.split(",").forEach(k => activeKeywords.delete(k));
+    } else {
+      el.classList.add("active");
+      kw.split(",").forEach(k => activeKeywords.add(k));
+    }
+    // 아무것도 선택 안 하면 다시 전체
+    if (activeKeywords.size === 0) {
+      document.querySelector('.kw-tag[data-kw="__all__"]').classList.add("active-all");
+    }
+  }
+  applyFeedFilter();
+}
+
+function getActiveKeywords() {
+  const keywords = [...activeKeywords];
+  const custom = document.getElementById("kwCustom").value.trim();
+  if (custom) {
+    custom.split(/[,\s]+/).forEach(k => { if (k) keywords.push(k); });
+  }
+  return keywords;
+}
+
+function matchesKeywords(title, keywords) {
+  if (keywords.length === 0) return true; // 전체
+  const lower = title.toLowerCase();
+  return keywords.some(kw => lower.includes(kw.toLowerCase()));
+}
+
+function highlightKeywords(html, keywords) {
+  if (keywords.length === 0) return html;
+  let result = html;
+  keywords.forEach(kw => {
+    const regex = new RegExp(`(${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, "gi");
+    result = result.replace(regex, '<span class="kw-match">$1</span>');
+  });
+  return result;
+}
+
+function applyFeedFilter() {
+  const list = document.getElementById("feedList");
+  const countEl = document.getElementById("kwCount");
+  const keywords = getActiveKeywords();
+
+  const filtered = allFeedItems.filter(item =>
+    matchesKeywords(item.title, keywords) && matchesDateFilter(item.pubDate)
+  );
+
+  list.innerHTML = "";
+  if (filtered.length === 0 && allFeedItems.length > 0) {
+    const filterDesc = [];
+    if (keywords.length > 0) filterDesc.push(`키워드: "${keywords.join(", ")}"`);
+    if (dateFilterFrom || dateFilterTo) filterDesc.push("선택한 기간");
+    const desc = filterDesc.join(" + ") || "조건";
+    list.innerHTML = `<li class="feed-item"><span style="color:var(--text2);font-size:13px">🔍 ${desc}에 해당하는 뉴스가 없습니다. 조건을 변경해보세요.</span></li>`;
+    countEl.textContent = `0 / ${allFeedItems.length}건`;
+    return;
+  }
+
+  filtered.slice(0, 30).forEach(item => {
+    const dateStr = item.pubDate ? formatDate(new Date(item.pubDate)) : "";
+    const titleHtml = highlightKeywords(escapeHtml(item.title), keywords);
+    const hasMatch = keywords.length > 0;
+    list.innerHTML += `
+      <li class="feed-item ${hasMatch ? 'kw-highlight' : ''}">
+        <a href="${item.link}" target="_blank">${titleHtml}</a>
+        <span class="feed-source">${item.source}</span>
+        <span class="feed-date">${dateStr}</span>
+      </li>
+    `;
+  });
+
+  if (keywords.length > 0) {
+    countEl.textContent = `${filtered.length} / ${allFeedItems.length}건 매칭`;
+  } else {
+    countEl.textContent = `${allFeedItems.length}건`;
+  }
+}
+
+// ═══════════════════════════════════════
+//  RSS FEED LOADER (rss2json 우선, 폴백 프록시)
+// ═══════════════════════════════════════
+
+// rss2json API로 피드 가져오기 (가장 안정적)
+async function fetchViaRss2Json(feedUrl) {
+  const apiUrl = CORS_PROXIES[0](feedUrl);
+  const resp = await fetch(apiUrl, {signal: AbortSignal.timeout(10000)});
+  if (!resp.ok) throw new Error("rss2json failed");
+  const json = await resp.json();
+  if (json.status !== "ok") throw new Error("rss2json status not ok");
+  return json.items.slice(0, 6).map(item => ({
+    title: item.title || "",
+    link: item.link || "",
+    pubDate: item.pubDate || "",
+  }));
+}
+
+// XML 프록시로 피드 가져오기 (폴백)
+async function fetchViaXmlProxy(feedUrl, proxyFn) {
+  const resp = await fetch(proxyFn(feedUrl), {signal: AbortSignal.timeout(10000)});
+  if (!resp.ok) throw new Error("proxy failed");
+  const text = await resp.text();
+  const parser = new DOMParser();
+  const xml = parser.parseFromString(text, "text/xml");
+  if (xml.querySelector("parsererror")) throw new Error("XML parse error");
+  const items = xml.querySelectorAll("item");
+  const results = [];
+  items.forEach((item, i) => {
+    if (i >= 6) return;
+    results.push({
+      title: item.querySelector("title")?.textContent || "",
+      link: item.querySelector("link")?.textContent || "",
+      pubDate: item.querySelector("pubDate")?.textContent || "",
+    });
+  });
+  if (results.length === 0) throw new Error("no items");
+  return results;
+}
+
+// 여러 방법 순차 시도
+async function fetchFeed(feed) {
+  // 1차: rss2json
+  try { return await fetchViaRss2Json(feed.url); } catch(e) {}
+  // 2차, 3차: XML 프록시들
+  for (let i = 1; i < CORS_PROXIES.length; i++) {
+    try { return await fetchViaXmlProxy(feed.url, CORS_PROXIES[i]); } catch(e) {}
+  }
+  return null; // 모두 실패
+}
+
+async function loadAllFeeds() {
+  const loading = document.getElementById("feedLoading");
+  const list = document.getElementById("feedList");
+  const status = document.getElementById("feedStatus");
+  loading.style.display = "block";
+  list.style.display = "none";
+  list.innerHTML = "";
+
+  let allItems = [];
+  let successCount = 0;
+  let failedFeeds = [];
+
+  const promises = RSS_FEEDS.map(async (feed) => {
+    const items = await fetchFeed(feed);
+    if (items && items.length > 0) {
+      items.forEach(item => allItems.push({...item, source: feed.name}));
+      successCount++;
+    } else {
+      failedFeeds.push(feed.name);
+    }
+  });
+
+  await Promise.all(promises);
+
+  // Sort by date (newest first)
+  allItems.sort((a,b) => {
+    const da = a.pubDate ? new Date(a.pubDate) : new Date(0);
+    const db = b.pubDate ? new Date(b.pubDate) : new Date(0);
+    return db - da;
+  });
+
+  loading.style.display = "none";
+  list.style.display = "block";
+
+  if (allItems.length === 0) {
+    list.innerHTML = `<li class="feed-item">
+      <span class="feed-error">⚠️ RSS 피드를 불러올 수 없습니다. 네트워크 연결을 확인하거나 각 사이트를 직접 방문해주세요.</span>
+    </li>`;
+    status.textContent = "";
+    return;
+  }
+
+  const failMsg = failedFeeds.length > 0 ? ` · ⚠ ${failedFeeds.join(", ")} 실패` : "";
+  status.textContent = `(${successCount}/${RSS_FEEDS.length}개 피드 · ${allItems.length}건${failMsg})`;
+
+  // 새 기사 알림 체크
+  checkNewArticles(allItems);
+
+  // 캐시에 저장 후 키워드 필터 적용
+  allFeedItems = allItems;
+  applyFeedFilter();
+}
+
+function formatDate(d) {
+  if (isNaN(d)) return "";
+  const mm = d.getMonth()+1, dd = d.getDate(), hh = d.getHours(), mi = d.getMinutes();
+  return `${mm}/${dd} ${String(hh).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;
+}
+
+function escapeHtml(t) {
+  const d = document.createElement("div");
+  d.textContent = t;
+  return d.innerHTML;
+}
+
+// ═══════════════════════════════════════
+//  KEYBOARD SHORTCUT
+// ═══════════════════════════════════════
+document.addEventListener("keydown", (e) => {
+  // 모달이 열려있으면 모달 닫기 우선
+  if (e.key === "Escape" && document.getElementById("reportModal").classList.contains("show")) {
+    closeReport();
+    return;
+  }
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+    e.preventDefault();
+    document.getElementById("searchBox").focus();
+  }
+  if (e.key === "Escape") {
+    document.getElementById("searchBox").value = "";
+    document.getElementById("searchBox").blur();
+    filterCards();
+  }
+});
+
+// ═══════════════════════════════════════
+//  REPORT GENERATOR (공식 보고서 형식)
+// ═══════════════════════════════════════
+function generateReport() {
+  // 모달 열기 (프롬프트 입력 대기)
+  document.getElementById("reportModal").classList.add("show");
+  document.getElementById("promptInput").focus();
+}
+
+function setPreset(text) {
+  document.getElementById("promptInput").value = text;
+  document.getElementById("promptInput").focus();
+}
+
+function generateDraft() {
+  const topic = document.getElementById("promptInput").value.trim();
+  if (!topic) {
+    alert("보고서 주제를 입력해주세요.");
+    return;
+  }
+  const sourceText = document.getElementById("sourceTextInput").value.trim();
+  if (allFeedItems.length === 0 && !sourceText) {
+    alert("RSS 피드 데이터가 아직 로딩되지 않았거나 보도자료를 입력해주세요.");
+    return;
+  }
+
+  const btn = document.getElementById("btnGenerate");
+  btn.disabled = true;
+  btn.textContent = "⏳ 생성 중...";
+
+  setTimeout(() => {
+    const html = buildFormalReport(topic, sourceText);
+    document.getElementById("reportContent").innerHTML = html;
+    btn.disabled = false;
+    btn.textContent = "✨ 초안 생성";
+  }, 300);
+}
+
+// ── URL에서 기사 내용 가져오기 ──
+async function fetchArticleUrl() {
+  const url = document.getElementById("articleUrlInput").value.trim();
+  if (!url) { alert("URL을 입력해주세요."); return; }
+  const textarea = document.getElementById("sourceTextInput");
+  const prev = textarea.value;
+  textarea.value = "⏳ 기사 내용을 불러오는 중...";
+  try {
+    // allorigins 프록시로 HTML 가져오기
+    const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+    const resp = await fetch(proxyUrl);
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const html = await resp.text();
+    // HTML에서 텍스트 추출
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    // 불필요한 요소 제거
+    doc.querySelectorAll("script,style,nav,header,footer,aside,iframe,noscript,.ad,.ads,.advertisement,.sidebar,.comment,.comments").forEach(el => el.remove());
+    // article 또는 main 영역 우선 추출
+    const article = doc.querySelector("article") || doc.querySelector('[role="main"]') || doc.querySelector("main") || doc.querySelector(".article-body,.article_body,.article-content,.entry-content,.post-content,.story-body,.newsct_article,#articleBodyContents,#articeBody,#newsEndContents");
+    let text = "";
+    if (article) {
+      text = article.innerText || article.textContent;
+    } else {
+      // 본문 영역에서 가장 텍스트가 많은 div 찾기
+      const divs = [...doc.querySelectorAll("div,section")];
+      let best = null, bestLen = 0;
+      divs.forEach(d => {
+        const len = (d.textContent || "").trim().length;
+        if (len > bestLen) { bestLen = len; best = d; }
+      });
+      text = best ? (best.innerText || best.textContent) : doc.body.textContent;
+    }
+    // 정리
+    text = text.replace(/\n{3,}/g, "\n\n").replace(/[ \t]+/g, " ").trim();
+    // 너무 길면 앞부분만
+    if (text.length > 5000) text = text.substring(0, 5000) + "\n\n... (이하 생략)";
+    textarea.value = (prev ? prev + "\n\n---\n\n" : "") + `[출처: ${url}]\n\n${text}`;
+  } catch(e) {
+    textarea.value = prev;
+    alert("기사를 불러올 수 없습니다: " + e.message + "\n\n직접 복사/붙여넣기로 입력해주세요.");
+  }
+}
+
+function buildFormalReport(topic, sourceText = "") {
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}.${now.getMonth()+1}.${now.getDate()}.`;
+
+  // 주제에서 키워드 추출 (불용어 제거)
+  const stopWords = ["관련","기사","요약","보고","보고서","동향","최신","현황","및","대응","방안","분석","정리","사례","활용","위해","대한"];
+  const topicKws = topic.replace(/[^\w\uAC00-\uD7AF\u3130-\u318F]/g, ' ')
+    .split(/\s+/).filter(w => w.length >= 2 && !stopWords.includes(w));
+
+  // 직접 입력된 보도자료/기사 텍스트 파싱
+  const hasSource = sourceText.length > 0;
+  let sourceParagraphs = [];
+  let sourceUrl = "";
+  if (hasSource) {
+    const urlMatch = sourceText.match(/\[출처:\s*(https?:\/\/[^\]]+)\]/);
+    if (urlMatch) sourceUrl = urlMatch[1];
+    sourceParagraphs = sourceText
+      .replace(/\[출처:.*?\]/g, "")
+      .split(/\n+/)
+      .map(p => p.trim())
+      .filter(p => p.length > 10);
+  }
+
+  // 관련 뉴스 필터링 (점수제: 키워드 매칭 수로 정렬)
+  const scored = allFeedItems.map(item => {
+    const t = item.title.toLowerCase();
+    const score = topicKws.reduce((s, kw) => s + (t.includes(kw.toLowerCase()) ? 1 : 0), 0);
+    return { ...item, score };
+  }).filter(i => i.score > 0).sort((a,b) => b.score - a.score);
+
+  const related = scored;
+
+  // 국내/글로벌 분류
+  const krSources = ["전자신문","AI타임스","ZDNet Korea","블로터","디지털타임스"];
+  const glSources = ["TechCrunch AI","The Verge AI","VentureBeat AI","MIT Tech Review"];
+  const krNews = related.filter(i => krSources.includes(i.source));
+  const glNews = related.filter(i => glSources.includes(i.source));
+
+  // 키워드 빈도 분석
+  const kwAnalysis = {};
+  const analyzeKws = ["AI","디지털","핀테크","금융","클라우드","GPT","LLM","블록체인","보안","데이터","규제","정책","자동화","플랫폼","은행","투자","스타트업"];
+  analyzeKws.forEach(kw => {
+    const c = related.filter(i => i.title.toLowerCase().includes(kw.toLowerCase())).length;
+    if (c > 0) kwAnalysis[kw] = c;
+  });
+  const topKws = Object.entries(kwAnalysis).sort((a,b) => b[1] - a[1]).slice(0, 5);
+
+  // 뉴스 제목에서 주요 명사/주제 추출 (빈도 기반)
+  function extractThemes(items) {
+    const freq = {};
+    const ignore = ["the","a","an","is","are","was","were","in","on","at","to","for","of","and","or","with","that","this","from","by","as","it","its","has","have","had","will","can","but","not","be","do","so","if","up","out","new","how","why","what","all","about","more","after","over","into","just","than","no","also","says","said","could","would","may"];
+    items.forEach(item => {
+      const words = item.title
+        .replace(/[^\w\uAC00-\uD7AF\u3130-\u318F\s]/g, '')
+        .split(/\s+/)
+        .filter(w => w.length >= 2 && !ignore.includes(w.toLowerCase()) && !stopWords.includes(w));
+      words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
+    });
+    return Object.entries(freq).sort((a,b) => b[1] - a[1]).slice(0, 8).map(e => e[0]);
+  }
+
+  const themes = extractThemes(related);
+
+  // 헤드라인 추출 (가장 관련성 높은 뉴스)
+  const topNews = related.slice(0, 3);
+  const headline = topNews.length > 0 ? topNews[0].title : topic;
+
+  // 날짜 범위 계산
+  const dates = related.map(i => new Date(i.pubDate)).filter(d => !isNaN(d)).sort((a,b) => a-b);
+  const dateRange = dates.length >= 2
+    ? `${fmtReportDate(dates[0])} ~ ${fmtReportDate(dates[dates.length-1])}`
+    : dateStr;
+
+  // ═══ 보고서 HTML 생성 ═══
+  let html = `<div class="r-formal">`;
+
+  // ── 제목부 ──
+  html += `
+    <div class="r-header">
+      <div class="r-title" style="font-size:20px;">${escapeHtml(topic)}</div>
+      <div class="r-subtitle">(${dateStr})</div>
+    </div>
+  `;
+
+  // ── 요약문 (실제 뉴스 기반) ──
+  let summaryBody = "";
+  if (hasSource) {
+    const srcIntro = sourceUrl ? `제공된 보도자료(${sourceUrl})` : "제공된 보도자료";
+    const feedNote = related.length > 0 ? ` 및 관련 피드 뉴스(${related.length}건)` : "";
+    const kwList = topKws.length > 0 ? `, ${topKws.slice(0,3).map(([k]) => `'${k}'`).join(", ")} 등이 핵심 키워드` : "";
+    summaryBody = `${escapeHtml(topic)} 관련 ${srcIntro}${feedNote}를 분석한 결과${kwList}로 파악됨. 보도자료 내용을 중심으로 관련 동향을 정리하여 보고드림`;
+  } else if (related.length > 0) {
+    const kwList = topKws.map(([k]) => `'${k}'`).join(", ");
+    const headlineSummary = topNews.map(n => `"${escapeHtml(n.title)}"`).join(", ");
+    summaryBody = `${escapeHtml(topic)} 관련 국내외 주요 보도(${related.length}건, ${dateRange})를 수집·분석한 결과, ${kwList} 등이 핵심 키워드로 파악됨. 주요 헤드라인으로 ${headlineSummary} 등이 보도되었으며, 관련 동향을 정리하여 보고드림`;
+  } else {
+    summaryBody = `${escapeHtml(topic)} 관련 보도를 검색하였으나 현재 수집된 피드(${allFeedItems.length}건)에서 직접적으로 매칭되는 기사가 없어, 유사 주제 동향을 참고하여 보고드림`;
+  }
+  html += `<div class="r-box"><strong>◈</strong> ${summaryBody}</div>`;
+
+  // ── □ 주요 내용 (뉴스 제목 기반 요약) ──
+  html += `<h3>□ 주요 내용</h3>`;
+
+  if (topNews.length > 0) {
+    // 보도자료 헤드라인 박스
+    const headlineItems = topNews.map(n => {
+      const src = n.source;
+      const d = n.pubDate ? fmtReportDate(new Date(n.pubDate)) : "";
+      return `${escapeHtml(n.title)} (${src}, ${d})`;
+    });
+    html += `<div class="r-box" style="background:rgba(79,140,255,0.06);">
+      <strong>〈 보도 헤드라인 〉</strong><br>
+      ${headlineItems.map(h => `  · ${h}`).join("<br>")}
+    </div>`;
+  }
+
+  // ㅇ 항목으로 주요 내용 정리
+  html += `<div class="r-section" contenteditable="true" style="outline:none;cursor:text;line-height:2.2;">`;
+
+  // 직접 입력된 보도자료 내용 반영
+  if (hasSource) {
+    html += ` ㅇ (보도자료 주요 내용)`;
+    // 보도자료에서 핵심 문단 추출 (키워드 매칭 기반)
+    const keyParas = sourceParagraphs.filter(p => {
+      const pl = p.toLowerCase();
+      return topicKws.some(kw => pl.includes(kw.toLowerCase()));
+    });
+    const displayParas = keyParas.length > 0 ? keyParas.slice(0, 6) : sourceParagraphs.slice(0, 6);
+    displayParas.forEach(p => {
+      html += `<br>   - ${escapeHtml(p.substring(0, 150))}${p.length > 150 ? "..." : ""}`;
+    });
+    if (sourceUrl) {
+      html += `<br>   <span style="color:var(--text2);font-size:12px;">※ 출처: ${escapeHtml(sourceUrl)}</span>`;
+    }
+    html += `<br><br>`;
+  }
+
+  if (related.length > 0) {
+    // 국내 뉴스 기반 요약
+    if (krNews.length > 0) {
+      html += ` ㅇ (국내 동향) `;
+      krNews.slice(0, 3).forEach(n => {
+        html += `<br>   - ${escapeHtml(n.title)} <span class="r-source">${n.source}</span>`;
+      });
+      html += `<br><br>`;
+    }
+    // 글로벌 뉴스 기반 요약
+    if (glNews.length > 0) {
+      html += ` ㅇ (글로벌 동향) `;
+      glNews.slice(0, 3).forEach(n => {
+        html += `<br>   - ${escapeHtml(n.title)} <span class="r-source">${n.source}</span>`;
+      });
+      html += `<br><br>`;
+    }
+    // 핵심 키워드 언급 동향
+    if (topKws.length > 0) {
+      html += ` ㅇ (핵심 키워드) ${topKws.map(([k,c]) => `'${k}'(${c}건)`).join(", ")} 등이 주요 화두`;
+      html += `<br><br>`;
+    }
+  } else if (!hasSource) {
+    html += ` ㅇ [수집된 피드에서 관련 뉴스를 찾지 못했습니다. 직접 작성해주세요.]`;
+  }
+  html += `</div>`;
+
+  // ── □ 키워드 트렌드 분석 ──
+  if (topKws.length > 0) {
+    html += `<h3>□ 키워드 트렌드 분석</h3>`;
+    html += `<table class="r-table"><tr><th>키워드</th><th>언급 빈도</th><th>비중</th></tr>`;
+    const sorted = Object.entries(kwAnalysis).sort((a,b) => b[1] - a[1]);
+    sorted.forEach(([kw, cnt]) => {
+      const pct = related.length > 0 ? Math.round(cnt / related.length * 100) : 0;
+      const bar = "██".repeat(Math.min(cnt, 10));
+      html += `<tr><td><strong>${kw}</strong></td><td>${bar} ${cnt}건</td><td>${pct}%</td></tr>`;
+    });
+    html += `</table>`;
+  }
+
+  // ── □ 관련 입장/현황 비교 (뉴스 기반 pre-fill) ──
+  html += `<h3>□ 관련 현황 비교</h3>`;
+  html += `<table class="r-table">
+    <tr><th style="width:25%">구 분</th><th>주요 내용</th></tr>`;
+
+  // 국내 매체 요약
+  if (krNews.length > 0) {
+    const krSummary = krNews.slice(0, 2).map(n => `· ${escapeHtml(n.title)}`).join("<br>");
+    html += `<tr><td>국내 언론 보도</td><td contenteditable="true">${krSummary}</td></tr>`;
+  } else {
+    html += `<tr><td contenteditable="true">국내 동향</td><td contenteditable="true">[관련 보도 내용 기재]</td></tr>`;
+  }
+  // 글로벌 매체 요약
+  if (glNews.length > 0) {
+    const glSummary = glNews.slice(0, 2).map(n => `· ${escapeHtml(n.title)}`).join("<br>");
+    html += `<tr><td>글로벌 동향</td><td contenteditable="true">${glSummary}</td></tr>`;
+  } else {
+    html += `<tr><td contenteditable="true">글로벌 동향</td><td contenteditable="true">[관련 보도 내용 기재]</td></tr>`;
+  }
+  html += `<tr><td>당행 현황</td><td contenteditable="true">[당행 대응 현황을 기재]</td></tr>`;
+  html += `</table>`;
+
+  // ── □ 시사점 및 대응방향 (키워드 기반 pre-fill) ──
+  html += `<h3>□ 시사점 및 대응방향</h3>`;
+  html += `<div class="r-section" contenteditable="true" style="min-height:100px;outline:none;cursor:text;line-height:2.2;">`;
+
+  if (topKws.length > 0) {
+    html += ` ㅇ (시사점) ${topKws.slice(0,3).map(([k]) => `'${k}'`).join(", ")} 관련 동향이 가속화되고 있으며, 금융권 전반에 미치는 영향을 주시할 필요`;
+    if (krNews.length > 0) {
+      html += `<br>   - 국내: ${escapeHtml(krNews[0].title.substring(0, 40))}... 등 보도에서 보듯 관련 변화가 진행 중`;
+    }
+    if (glNews.length > 0) {
+      html += `<br>   - 글로벌: ${escapeHtml(glNews[0].title.substring(0, 40))}... 등 해외 사례 참고 필요`;
+    }
+  } else {
+    html += ` ㅇ (시사점) [클릭하여 작성]`;
+  }
+  html += `<br><br> ㅇ (당행 대응방향)<br>   - [관련 부서 검토 및 대응 계획 기재]`;
+  html += `<br><br> ㅇ (향후 계획)<br>   - [모니터링 계획, 후속 보고 일정 등 기재]`;
+  html += `</div>`;
+
+  // ── □ 보도자료 원문 ──
+  if (related.length > 0) {
+    html += `<h3>□ 보도자료 원문</h3><div class="r-section">`;
+    related.slice(0, 10).forEach((item, i) => {
+      const d = item.pubDate ? fmtReportDate(new Date(item.pubDate)) : "";
+      html += `<div class="r-item">
+        ${i+1}. <span class="r-source">${item.source}</span>
+        <a class="r-link" href="${item.link}" target="_blank">${escapeHtml(item.title)}</a>
+        <span class="r-date">${d}</span>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  // ── 꼬리말 ──
+  const srcNote = hasSource ? " + 직접 입력 보도자료" : "";
+  html += `<div class="r-footer">
+    ※ 본 보고서는 AX·디지털 트렌드 대시보드에서 RSS 피드(${allFeedItems.length}건)${srcNote} 기반으로 자동 생성된 초안입니다. 내용 보완 후 활용하시기 바랍니다.<br>
+    작성일시: ${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} | 관련 뉴스: ${related.length}건 (키워드 매칭: ${topicKws.join(", ")})
+  </div>`;
+
+  html += `</div>`;
+  return html;
+}
+
+function fmtReportDate(d) {
+  if (!d || isNaN(d)) return "";
+  return `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function closeReport() {
+  document.getElementById("reportModal").classList.remove("show");
+  document.getElementById("reportModal").classList.remove("printing");
+}
+
+function copyReport() {
+  const content = document.getElementById("reportContent");
+  // 텍스트 버전 생성
+  const lines = [];
+  lines.push("═══════════════════════════════════════");
+  lines.push("  AX · 디지털 트렌드 동향 보고서");
+  lines.push("═══════════════════════════════════════\n");
+
+  // 모든 섹션에서 텍스트 추출
+  content.querySelectorAll("h3").forEach(h3 => {
+    lines.push("\n" + h3.textContent);
+    lines.push("─".repeat(40));
+    const section = h3.nextElementSibling;
+    if (section) {
+      section.querySelectorAll(".r-item").forEach(item => {
+        const source = item.querySelector(".r-source")?.textContent || "";
+        const link = item.querySelector(".r-link");
+        const title = link?.textContent || item.textContent.trim();
+        const date = item.querySelector(".r-date")?.textContent || "";
+        if (source) {
+          lines.push(`  [${source}] ${title}  ${date}`);
+        } else {
+          lines.push(`  ${title}`);
+        }
+      });
+      // 편집 가능 영역 (시사점)
+      if (section.hasAttribute("contenteditable")) {
+        lines.push(section.textContent.trim());
+      }
+    }
+  });
+
+  // 통계 정보
+  const stats = content.querySelectorAll(".r-stat");
+  if (stats.length > 0) {
+    lines.splice(3, 0, [...stats].map(s => s.textContent.trim().replace(/\n/g, " ")).join(" | "));
+  }
+
+  const subtitle = content.querySelector(".r-subtitle");
+  if (subtitle) lines.splice(3, 0, subtitle.textContent);
+
+  const text = lines.join("\n");
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector(".btn-copy");
+    const orig = btn.textContent;
+    btn.textContent = "✅ 복사 완료!";
+    setTimeout(() => btn.textContent = orig, 2000);
+  });
+}
+
+function printReport() {
+  document.getElementById("reportModal").classList.add("printing");
+  setTimeout(() => window.print(), 100);
+}
+
+// ── 보고서 다운로드: HTML 파일 ──
+function downloadReportHTML() {
+  const content = document.getElementById("reportContent");
+  if (!content.innerHTML || content.innerHTML.includes("초안 생성</strong>을 클릭하세요")) {
+    alert("먼저 보고서 초안을 생성해주세요."); return;
+  }
+  const topic = document.getElementById("promptInput").value.trim() || "보고서";
+  const now = new Date();
+  const ts = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+  const htmlDoc = `<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8">
+<title>${escapeHtml(topic)}</title>
+<style>
+  body { font-family: 'Malgun Gothic','맑은 고딕',sans-serif; max-width:800px; margin:40px auto; padding:0 20px; line-height:1.8; color:#1a1a2e; }
+  h2 { text-align:center; border-bottom:2px solid #1a56db; padding-bottom:12px; margin-bottom:20px; }
+  h3 { color:#1a56db; margin-top:24px; border-bottom:1px solid #ddd; padding-bottom:6px; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:14px; }
+  th { background:#e8edf5; padding:8px 12px; text-align:left; border:1px solid #ccc; font-weight:600; }
+  td { padding:8px 12px; border:1px solid #ccc; vertical-align:top; }
+  .r-box { border:1px solid #ccc; border-radius:6px; padding:12px 16px; margin:10px 0; background:#f8f9fc; }
+  .r-source { background:#e6f4ea; color:#137333; padding:2px 8px; border-radius:10px; font-size:11px; }
+  .r-footer { text-align:center; padding-top:16px; margin-top:24px; border-top:1px solid #ccc; font-size:11px; color:#666; }
+  a { color:#1a56db; }
+  .r-formal { white-space:pre-wrap; line-height:2.0; }
+  .r-header { text-align:center; margin-bottom:20px; }
+  .r-title { font-size:20px; font-weight:bold; }
+  .r-subtitle { color:#666; font-size:14px; }
+</style></head><body>
+${content.innerHTML}
+</body></html>`;
+  const blob = new Blob([htmlDoc], { type: "text/html;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${topic.substring(0,30).replace(/[\\/:*?"<>|]/g,"_")}_${ts}.html`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ── 보고서 다운로드: Word(.doc) 파일 ──
+function downloadReportWord() {
+  const content = document.getElementById("reportContent");
+  if (!content.innerHTML || content.innerHTML.includes("초안 생성</strong>을 클릭하세요")) {
+    alert("먼저 보고서 초안을 생성해주세요."); return;
+  }
+  const topic = document.getElementById("promptInput").value.trim() || "보고서";
+  const now = new Date();
+  const ts = `${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
+  // Word에서 인식하는 HTML 형식으로 저장
+  const wordDoc = `<html xmlns:o="urn:schemas-microsoft-com:office:office"
+xmlns:w="urn:schemas-microsoft-com:office:word"
+xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8">
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->
+<style>
+  body { font-family: '맑은 고딕','Malgun Gothic',sans-serif; font-size:11pt; line-height:1.8; }
+  h2 { text-align:center; border-bottom:2pt solid #1a56db; padding-bottom:8pt; font-size:16pt; }
+  h3 { color:#1a56db; margin-top:18pt; border-bottom:1pt solid #ddd; padding-bottom:4pt; font-size:13pt; }
+  table { width:100%; border-collapse:collapse; margin:8pt 0; font-size:10pt; }
+  th { background:#e8edf5; padding:6pt 10pt; text-align:left; border:1pt solid #999; font-weight:bold; }
+  td { padding:6pt 10pt; border:1pt solid #999; vertical-align:top; }
+  .r-box { border:1pt solid #999; padding:10pt 14pt; margin:8pt 0; background:#f8f9fc; }
+  .r-source { background:#e6f4ea; color:#137333; padding:1pt 6pt; font-size:9pt; }
+  .r-footer { text-align:center; padding-top:12pt; margin-top:18pt; border-top:1pt solid #999; font-size:9pt; color:#666; }
+  a { color:#1a56db; }
+  .r-formal { white-space:pre-wrap; line-height:2.0; }
+  .r-header { text-align:center; margin-bottom:16pt; }
+  .r-title { font-size:16pt; font-weight:bold; }
+  .r-subtitle { color:#666; font-size:11pt; }
+</style></head><body>
+${content.innerHTML}
+</body></html>`;
+  const blob = new Blob(['\ufeff' + wordDoc], { type: "application/msword" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `${topic.substring(0,30).replace(/[\\/:*?"<>|]/g,"_")}_${ts}.doc`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ═══════════════════════════════════════
+//  KEYWORD ALERT SYSTEM
+// ═══════════════════════════════════════
+let alertSettings = JSON.parse(localStorage.getItem("ax_alert_settings") || '{}');
+let previousFeedTitles = new Set();
+let alertIntervalId = null;
+
+function openAlertSettings() {
+  document.getElementById("alertModal").style.display = "flex";
+  // 저장된 설정 불러오기
+  document.getElementById("alertBrowserOn").checked = alertSettings.browserOn || false;
+  document.getElementById("alertTelegramOn").checked = alertSettings.telegramOn || false;
+  document.getElementById("alertTgToken").value = alertSettings.tgToken || "";
+  document.getElementById("alertTgChatId").value = alertSettings.tgChatId || "";
+  document.getElementById("alertKeywords").value = alertSettings.keywords || "AI, 핀테크, 디지털";
+  document.getElementById("alertInterval").value = alertSettings.interval || "0";
+  toggleTelegramFields();
+}
+
+function closeAlertSettings() {
+  document.getElementById("alertModal").style.display = "none";
+}
+
+function toggleTelegramFields() {
+  const on = document.getElementById("alertTelegramOn").checked;
+  document.getElementById("telegramFields").style.display = on ? "block" : "none";
+}
+
+function saveAlertSettings() {
+  alertSettings = {
+    browserOn: document.getElementById("alertBrowserOn").checked,
+    telegramOn: document.getElementById("alertTelegramOn").checked,
+    tgToken: document.getElementById("alertTgToken").value.trim(),
+    tgChatId: document.getElementById("alertTgChatId").value.trim(),
+    keywords: document.getElementById("alertKeywords").value.trim(),
+    interval: document.getElementById("alertInterval").value
+  };
+  localStorage.setItem("ax_alert_settings", JSON.stringify(alertSettings));
+
+  // 브라우저 알림 권한 요청
+  if (alertSettings.browserOn && "Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+
+  // 자동 새로고침 설정
+  setupAutoRefresh();
+}
+
+function setupAutoRefresh() {
+  if (alertIntervalId) clearInterval(alertIntervalId);
+  const mins = parseInt(alertSettings.interval || "0");
+  if (mins > 0) {
+    alertIntervalId = setInterval(() => {
+      loadAllFeeds();
+    }, mins * 60 * 1000);
+  }
+}
+
+function checkNewArticles(items) {
+  if (!alertSettings.browserOn && !alertSettings.telegramOn) return;
+  if (previousFeedTitles.size === 0) {
+    // 첫 로드 시 현재 기사 제목들 저장만
+    items.forEach(item => previousFeedTitles.add(item.title));
+    return;
+  }
+
+  const keywords = (alertSettings.keywords || "").split(/[,，]\s*/).filter(k => k.length > 0);
+  if (keywords.length === 0) return;
+
+  const newMatches = [];
+  items.forEach(item => {
+    if (previousFeedTitles.has(item.title)) return; // 이미 있던 기사
+    const titleLower = item.title.toLowerCase();
+    const matched = keywords.some(kw => titleLower.includes(kw.toLowerCase()));
+    if (matched) newMatches.push(item);
+  });
+
+  // 현재 기사 목록 업데이트
+  items.forEach(item => previousFeedTitles.add(item.title));
+
+  if (newMatches.length === 0) return;
+
+  // 브라우저 알림
+  if (alertSettings.browserOn && "Notification" in window && Notification.permission === "granted") {
+    newMatches.slice(0, 3).forEach(item => {
+      new Notification("📡 AX 대시보드 - 새 기사!", {
+        body: `${item.title}\n(${item.source})`,
+        icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>",
+        tag: item.title
+      });
+    });
+    if (newMatches.length > 3) {
+      new Notification("📡 AX 대시보드", {
+        body: `외 ${newMatches.length - 3}건의 새 기사가 있습니다.`
+      });
+    }
+  }
+
+  // 텔레그램 알림
+  if (alertSettings.telegramOn && alertSettings.tgToken && alertSettings.tgChatId) {
+    const msg = `📡 *AX 대시보드 알림*\n\n키워드 매칭 새 기사 ${newMatches.length}건:\n\n` +
+      newMatches.slice(0, 5).map((item, i) =>
+        `${i+1}. [${item.title}](${item.link})\n   _${item.source}_`
+      ).join("\n\n");
+    sendTelegram(msg);
+  }
+}
+
+async function sendTelegram(text) {
+  if (!alertSettings.tgToken || !alertSettings.tgChatId) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${alertSettings.tgToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: alertSettings.tgChatId,
+        text: text,
+        parse_mode: "Markdown",
+        disable_web_page_preview: true
+      })
+    });
+  } catch (e) {
+    console.error("Telegram send failed:", e);
+  }
+}
+
+async function testTelegram() {
+  const token = document.getElementById("alertTgToken").value.trim();
+  const chatId = document.getElementById("alertTgChatId").value.trim();
+  if (!token || !chatId) { alert("Bot Token과 Chat ID를 입력해주세요."); return; }
+  alertSettings.tgToken = token;
+  alertSettings.tgChatId = chatId;
+  await sendTelegram("✅ AX 디지털 트렌드 대시보드 알림 테스트 성공!");
+  alert("텔레그램으로 테스트 메시지를 보냈습니다. 확인해보세요!");
+}
+
+// 초기 설정 로드
+if (alertSettings.interval && parseInt(alertSettings.interval) > 0) {
+  setupAutoRefresh();
+}
+if (alertSettings.browserOn && "Notification" in window && Notification.permission === "default") {
+  Notification.requestPermission();
+}
+
+init();
+</script>
+</body>
+</html>
