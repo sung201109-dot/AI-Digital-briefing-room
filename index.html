@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AX · 디지털 트렌드 대시보드</title>
+<title>AX 브리핑룸</title>
 <!-- PWA -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#4f8cff">
@@ -470,7 +470,7 @@
 <div class="header">
   <div class="header-top">
     <div>
-      <h1>📡 AX · 디지털 트렌드 대시보드</h1>
+      <h1>📡 AX 브리핑룸</h1>
       <div class="date" id="todayDate"></div>
     </div>
     <div class="header-actions">
@@ -627,7 +627,7 @@
 </div>
 
 <div class="footer">
-  AX · 디지털 트렌드 대시보드 | 매일 확인하는 AI · 핀테크 · 디지털 전환 정보 허브
+  AX 브리핑룸 | 매일 확인하는 AI · 핀테크 · 디지털 전환 정보 허브
 </div>
 
 <!-- ═══════════ ALERT SETTINGS MODAL ═══════════ -->
@@ -1590,7 +1590,7 @@ function buildFormalReport(topic, sourceText = "") {
   // ── 꼬리말 ──
   const srcNote = hasSource ? " + 직접 입력 보도자료" : "";
   html += `<div class="r-footer">
-    ※ 본 보고서는 AX·디지털 트렌드 대시보드에서 RSS 피드(${allFeedItems.length}건)${srcNote} 기반으로 자동 생성된 초안입니다. 내용 보완 후 활용하시기 바랍니다.<br>
+    ※ 본 보고서는 AX 브리핑룸에서 RSS 피드(${allFeedItems.length}건)${srcNote} 기반으로 자동 생성된 초안입니다. 내용 보완 후 활용하시기 바랍니다.<br>
     작성일시: ${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')} | 관련 뉴스: ${related.length}건 (키워드 매칭: ${topicKws.join(", ")})
   </div>`;
 
