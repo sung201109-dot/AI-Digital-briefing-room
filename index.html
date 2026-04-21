@@ -1814,8 +1814,9 @@ function checkNewArticles(items) {
   const newMatches = [];
   items.forEach(item => {
     if (previousFeedTitles.has(item.title)) return; // 이미 있던 기사
-    const titleLower = item.title.toLowerCase();
-    const matched = keywords.some(kw => titleLower.includes(kw.toLowerCase()));
+    // 제목 + 내용(description)만 매칭, 언론사명(source)은 제외
+    const searchText = ((item.title || "") + " " + (item.description || "")).toLowerCase();
+    const matched = keywords.some(kw => searchText.includes(kw.toLowerCase()));
     if (matched) newMatches.push(item);
   });
 
