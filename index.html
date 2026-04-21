@@ -1824,30 +1824,100 @@ function checkNewArticles(items) {
 
   if (newMatches.length === 0) return;
 
+  // 요약문 생성
+  const summary = buildAlertSummary(newMatches, keywords);
+
   // 브라우저 알림
   if (alertSettings.browserOn && "Notification" in window && Notification.permission === "granted") {
-    newMatches.slice(0, 3).forEach(item => {
-      new Notification("📡 AX 대시보드 - 새 기사!", {
-        body: `${item.title}\n(${item.source})`,
-        icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>",
-        tag: item.title
-      });
+    new Notification("📡 AX 브리핑룸 - 새 기사 " + newMatches.length + "건", {
+      body: summary.short,
+      icon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>",
+      tag: "ax-alert-" + Date.now()
     });
-    if (newMatches.length > 3) {
-      new Notification("📡 AX 대시보드", {
-        body: `외 ${newMatches.length - 3}건의 새 기사가 있습니다.`
-      });
-    }
   }
 
-  // 텔레그램 알림
+  // 텔레그램 알림 (요약 포함)
   if (alertSettings.telegramOn && alertSettings.tgToken && alertSettings.tgChatId) {
-    const msg = `📡 *AX 대시보드 알림*\n\n키워드 매칭 새 기사 ${newMatches.length}건:\n\n` +
-      newMatches.slice(0, 5).map((item, i) =>
-        `${i+1}. [${item.title}](${item.link})\n   _${item.source}_`
-      ).join("\n\n");
-    sendTelegram(msg);
+    sendTelegram(summary.telegram);
   }
+}
+
+function buildAlertSummary(matches, keywords) {
+  // 1. 키워드별 기사 분류
+  const kwMap = {};
+  keywords.forEach(kw => { kwMap[kw] = []; });
+  matches.forEach(item => {
+    const titleLower = item.title.toLowerCase();
+    keywords.forEach(kw => {
+      if (titleLower.includes(kw.toLowerCase())) {
+        kwMap[kw].push(item);
+      }
+    });
+  });
+
+  // 2. 출처별 기사 수
+  const sourceCount = {};
+  matches.forEach(item => {
+    sourceCount[item.source] = (sourceCount[item.source] || 0) + 1;
+  });
+  const sourceStr = Object.entries(sourceCount)
+    .sort((a, b) => b[1] - a[1])
+    .map(([s, c]) => `${s}(${c}건)`)
+    .join(", ");
+
+  // 3. 핵심 키워드 추출 (제목에서 자주 등장하는 단어)
+  const wordFreq = {};
+  const stopWords = ["the","and","for","that","with","from","this","has","its","are","was","but","not","have","will","been","their","more","about","into","over","also","after","new","can","could","would","may","than","just","like","had","get","got","what","how","why","who","which","where","when","all","한","등","및","수","것","위","중","대","을","를","이","의","에","은","는","가","와","로","도","만","서","다","해","일","년","월"];
+  matches.forEach(item => {
+    item.title.split(/[\s,.\-·()[\]{}'"]+/).forEach(w => {
+      const wl = w.toLowerCase().trim();
+      if (wl.length >= 2 && !stopWords.includes(wl) && !/^\d+$/.test(wl)) {
+        wordFreq[wl] = (wordFreq[wl] || 0) + 1;
+      }
+    });
+  });
+  const topWords = Object.entries(wordFreq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([w]) => w);
+
+  // 4. 브라우저 알림용 짧은 요약
+  const short = `[${topWords.slice(0, 3).join("·")}] ${matches[0].title.substring(0, 50)}${matches.length > 1 ? ` 외 ${matches.length - 1}건` : ""}`;
+
+  // 5. 텔레그램용 상세 요약
+  let tg = `📡 *AX 브리핑룸 알림*\n`;
+  tg += `━━━━━━━━━━━━━━━\n\n`;
+  tg += `📊 *요약*\n`;
+  tg += `• 매칭 기사: *${matches.length}건*\n`;
+  tg += `• 출처: ${sourceStr}\n`;
+  tg += `• 핵심 키워드: ${topWords.join(", ")}\n\n`;
+
+  // 키워드별 기사 분류
+  const activeKws = Object.entries(kwMap).filter(([, arr]) => arr.length > 0);
+  if (activeKws.length > 0) {
+    tg += `🔑 *키워드별 분류*\n`;
+    activeKws.forEach(([kw, arr]) => {
+      tg += `\n▸ *${kw}* (${arr.length}건)\n`;
+      arr.slice(0, 3).forEach(item => {
+        tg += `  - [${item.title}](${item.link})\n`;
+      });
+      if (arr.length > 3) tg += `  - _외 ${arr.length - 3}건_\n`;
+    });
+  }
+
+  // 전체 기사 목록 (최대 5건)
+  tg += `\n📰 *기사 목록*\n`;
+  matches.slice(0, 5).forEach((item, i) => {
+    tg += `${i + 1}. [${item.title}](${item.link})\n   _${item.source}_\n`;
+  });
+  if (matches.length > 5) {
+    tg += `\n_외 ${matches.length - 5}건 더 있음_\n`;
+  }
+
+  tg += `\n━━━━━━━━━━━━━━━\n`;
+  tg += `🕐 ${new Date().toLocaleString("ko-KR")}`;
+
+  return { short, telegram: tg };
 }
 
 async function sendTelegram(text) {
